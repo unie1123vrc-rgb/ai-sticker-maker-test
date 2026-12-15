@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><title>画像 → data URL 変換</title>
+<style>body{font-family:sans-serif;padding:24px;max-width:800px;margin:auto}#drop{border:3px dashed #9b7fd1;border-radius:16px;padding:40px;text-align:center;color:#7a7397}textarea{width:100%;height:200px;margin-top:12px}</style>
+</head><body>
+<h2>画像 → data URL 変換</h2>
+<p>custom-assets.js に素材画像を埋め込むときに使ってね。</p>
+<div id="drop">ここに画像をドロップ（またはクリックして選択）<input id="f" type="file" accept="image/*" hidden></div>
+<textarea id="out" readonly placeholder="ここに data URL が出るよ"></textarea>
+<button id="copy">コピー</button>
+<script>
+const drop=document.getElementById('drop'),f=document.getElementById('f'),out=document.getElementById('out');
+const read=file=>{const r=new FileReader();r.onload=()=>out.value=r.result;r.readAsDataURL(file);};
+drop.onclick=()=>f.click();f.onchange=()=>f.files[0]&&read(f.files[0]);
+drop.ondragover=e=>e.preventDefault();drop.ondrop=e=>{e.preventDefault();e.dataTransfer.files[0]&&read(e.dataTransfer.files[0]);};
+document.getElementById('copy').onclick=()=>{out.select();document.execCommand('copy');};
+</script></body></html>

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>ロゴジェネレーター</title>
+<meta name="description" content="キャラ・アクセ・背景・枠・文字を組み合わせて、AI使用表記の丸ロゴ（ステッカー）を作れるツール。ブラウザだけで動き、画像はどこにも送信されません。">
+<meta name="theme-color" content="#9b7fd1">
+<meta property="og:type" content="website">
+<meta property="og:title" content="AI Usage Sticker Maker / AI使用表記ロゴジェネレーター">
+<meta property="og:description" content="パーツを選んでAI使用表記の丸ロゴを作る / Mix parts to make an AI-usage badge">
+<meta property="og:image" content="og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header class="topbar">
+  <h1><span data-i18n>ロゴジェネレーター</span> <small data-i18n>パーツを選んでAI使用表記のロゴをつくる</small></h1>
+  <div class="top-actions">
+    <span class="seg ui-lang" id="ui-lang"><button data-lang="ja">日本語</button><button data-lang="en">EN</button></span>
+    <button id="btn-random" class="btn" data-i18n>ランダム</button>
+    <button id="btn-reset" class="btn ghost" data-i18n>リセット</button>
+    <button id="btn-save" class="btn ghost" data-i18n>設定を保存</button>
+    <label class="btn ghost"><span data-i18n>設定を読込</span><input id="in-load" type="file" accept=".json,application/json" hidden></label>
+  </div>
+</header>
+<p id="save-warn" class="banner hidden"></p>
+
+<main class="layout">
+  <!-- プレビュー（スマホでは上に固定） -->
+  <section class="preview-col">
+    <div class="preview-card">
+      <div id="preview" class="preview checker"></div>
+    </div>
+
+    <!-- 書き出し（スマホでは一番下へ） -->
+    <div class="export-card" id="export">
+      <div class="small-previews">
+        <figure><img id="mini-240" alt="240pxの見え方" data-i18n-alt width="120" height="120"><figcaption>240px</figcaption></figure>
+        <figure><img id="mini-180" alt="180pxの見え方" data-i18n-alt width="90" height="90"><figcaption>180px</figcaption></figure>
+        <label class="small-opt"><span data-i18n>240px以下の文字</span>
+          <select data-bind="out.small">
+            <option value="same" data-i18n>そのまま</option>
+            <option value="line1" data-i18n>1行目だけ大きく</option>
+            <option value="none" data-i18n>文字なし</option>
+          </select>
+        </label>
+      </div>
+      <div class="export">
+        <label><span data-i18n>サイズ</span>
+          <select id="sel-size">
+            <option value="2048">2048px</option><option value="1024" selected>1024px</option><option value="512">512px</option>
+            <option value="240">240px</option><option value="180">180px</option>
+          </select>
+        </label>
+        <button id="btn-png" class="btn" data-i18n>PNGで保存</button>
+        <button id="btn-svg" class="btn ghost" data-i18n>SVGで保存</button>
+        <button id="btn-copy" class="btn ghost" data-i18n>PNGをコピー</button>
+      </div>
+      <div class="export zip-row">
+        <span class="lbl" data-i18n>まとめて</span>
+        <span id="zip-sizes" class="chips"></span>
+        <button class="chip" data-flag="out.zipSvg">SVG</button>
+        <button class="chip" data-flag="out.zipJson" data-i18n>設定JSON</button>
+        <button id="btn-zip" class="btn" data-i18n>ZIPで保存</button>
+      </div>
+      <p id="toast" class="toast" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <!-- 操作パネル -->
+  <section class="panel">
+    <details open>
+      <summary data-i18n>AI使用表記・文字</summary>
+      <div class="field-grid">
+        <label><span data-i18n>表記の種類</span><select id="sel-label"></select></label>
+        <label><span data-i18n>言語</span>
+          <span class="seg" data-seg="text.lang"><button data-val="ja">日本語</button><button data-val="en">English</button></span>
+        </label>
+        <label><span data-i18n>強調する部分</span><input type="text" maxlength="40" data-bind="text.accent"></label>
+        <label><span data-i18n>1行目</span><input type="text" maxlength="40" data-bind="text.line1"></label>
+        <label class="wide"><span data-i18n>2行目</span><input type="text" maxlength="40" data-bind="text.line2"></label>
+        <label><span data-i18n>フォント</span>
+          <select data-bind="text.font">
+            <option value="maru" data-i18n>丸ゴシック系</option><option value="gothic" data-i18n>ゴシック系</option><option value="mincho" data-i18n>明朝系</option>
+            <option value="named" data-i18n>PCのフォント名を指定</option><option value="custom" data-i18n>フォントファイルを読込</option>
+          </select>
+        </label>
+        <label><span data-i18n>太さ</span>
+          <select data-bind="text.weight"><option value="900" data-i18n>極太</option><option value="700" data-i18n>太字</option><option value="500" data-i18n>ふつう</option></select>
+        </label>
+        <label class="wide" id="row-fontname"><span data-i18n>フォント名（例: M PLUS Rounded 1c）</span><input type="text" maxlength="60" data-bind="text.fontName" list="font-list"></label>
+        <label class="wide file-label" id="row-fontfile"><span data-i18n>フォントファイル（.ttf / .otf / .woff）</span><input id="in-font" type="file" accept=".ttf,.otf,.woff,.woff2"></label>
+        <label class="wide"><span data-i18n>文字の上下位置</span><input type="range" min="-40" max="40" step="1" data-bind="text.offsetY" data-num></label>
+      </div>
+      <h3 data-i18n>AIを使ったところ（下のマークを「AI用途アイコン」にすると表示）</h3>
+      <div class="chips" data-flags="aiUse"></div>
+      <h3 data-i18n>文字の下地</h3>
+      <div class="thumbs" data-picker="plate"></div>
+    </details>
+
+    <details open>
+      <summary data-i18n>ロゴの色</summary>
+      <div class="thumbs" data-picker="logo.theme"></div>
+      <div class="colors" data-colors="logo"></div>
+    </details>
+
+    <details open>
+      <summary data-i18n>キャラ</summary>
+      <div class="seg" data-seg="char.mode">
+        <button data-val="svg" data-i18n>パーツで作る</button><button data-val="image" data-i18n>完成画像を使う</button><button data-val="none" data-i18n>キャラなし</button>
+      </div>
+
+      <div id="svg-parts">
+        <h3 data-i18n>キャラタイプ（パーツのお手本。あとから自由に組み替えOK）</h3>
+        <div class="thumbs" data-picker="char.base"></div>
+        <h3 data-i18n>キャラの配色（ロゴの色とは別）</h3>
+        <div class="thumbs" data-picker="char.palette"></div>
+        <div class="colors" data-colors="char"></div>
+        <div class="chips gap-top">
+          <button class="chip" data-flag="char.hairFx.inner" data-i18n>インナーカラー</button>
+          <button class="chip" data-flag="char.hairFx.mesh" data-i18n>メッシュ</button>
+        </div>
+
+        <details class="sub" open><summary data-i18n>髪</summary>
+          <h3 data-i18n>髪型</h3><div class="thumbs" data-picker="parts.hair"></div>
+          <h3 data-i18n>前髪</h3><div class="thumbs" data-picker="parts.bangs"></div>
+        </details>
+        <details class="sub" open><summary data-i18n>顔</summary>
+          <h3 data-i18n>輪郭</h3><div class="thumbs" data-picker="parts.face"></div>
+          <h3 data-i18n>眉</h3><div class="thumbs" data-picker="parts.brow"></div>
+          <h3 data-i18n>目</h3><div class="thumbs" data-picker="parts.eyes"></div>
+          <h3 data-i18n>まつ毛</h3><div class="thumbs" data-picker="parts.lash"></div>
+          <h3 data-i18n>口</h3><div class="thumbs" data-picker="parts.mouth"></div>
+        </details>
+        <details class="sub" open><summary data-i18n>体・衣装・ポーズ</summary>
+          <h3 data-i18n>体型</h3><div class="thumbs" data-picker="parts.body"></div>
+          <h3 data-i18n>衣装</h3><div class="thumbs" data-picker="parts.outfit"></div>
+          <h3 data-i18n>ポーズ</h3><div class="thumbs" data-picker="parts.pose"></div>
+        </details>
+        <details class="sub" open><summary data-i18n>アクセサリー</summary>
+          <div id="acc-groups"></div>
+        </details>
+      </div>
+
+      <div id="image-parts">
+        <label class="file-label"><span data-i18n>キャラ画像（透過PNG推奨）</span><input id="in-char" type="file" accept="image/*"></label>
+      </div>
+
+      <div id="pos-parts">
+        <h3 data-i18n>位置・大きさ</h3>
+        <div class="field-grid">
+          <label><span data-i18n>横</span><input type="range" min="-200" max="200" step="1" data-bind="char.x" data-num></label>
+          <label><span data-i18n>縦</span><input type="range" min="-150" max="150" step="1" data-bind="char.y" data-num></label>
+          <label class="wide"><span data-i18n>大きさ</span><input type="range" min="0.5" max="1.5" step="0.01" data-bind="char.scale" data-num></label>
+        </div>
+      </div>
+    </details>
+
+    <details open>
+      <summary data-i18n>相棒・持ち物</summary>
+      <h3 data-i18n>相棒（キャラなしのときは真ん中に出るよ）</h3><div class="thumbs" data-picker="sidekick"></div>
+      <h3 data-i18n>持ち物</h3><div class="thumbs" data-picker="prop"></div>
+    </details>
+
+    <details open>
+      <summary data-i18n>背景・枠・飾り</summary>
+      <h3 data-i18n>背景</h3><div class="thumbs" data-picker="bg"></div>
+      <label class="file-label"><span data-i18n>背景画像</span><input id="in-bg" type="file" accept="image/*"></label>
+      <h3 data-i18n>枠</h3><div class="thumbs" data-picker="frame"></div>
+      <h3 data-i18n>下のマーク</h3><div class="thumbs" data-picker="badge"></div>
+      <h3 data-i18n>デコ</h3><div class="chips" data-flags="deco"></div>
+    </details>
+  </section>
+</main>
+
+<footer class="footer">
+  <p data-i18n>画像やフォントはブラウザの中だけで処理され、どこにも送信されません。</p>
+  <p data-i18n>作ったロゴは自由に使えます。フォントファイルを読み込んだ場合は、そのフォントのライセンスに従ってください。</p>
+</footer>
+
+<a id="jump-save" class="jump-save" href="#export" data-i18n>保存</a>
+
+<datalist id="font-list">
+  <option value="M PLUS Rounded 1c"><option value="Zen Maru Gothic"><option value="Kosugi Maru">
+  <option value="BIZ UDPGothic"><option value="Meiryo"><option value="Yu Gothic">
+</datalist>
+
+<script src="js/i18n.js"></script>
+<script src="js/assets.js"></script>
+<script src="js/custom-assets.js"></script>
+<script src="js/render.js"></script>
+<script src="js/state.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
